@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Astronomy and its Uses in Mesopotamia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --lapis:#0d1836;
+    --gold:#d8b45c;
+    --gold-bright:#ffd97d;
+    --parchment:#f0e4c8;
+    --parchment-dim:#c9bb9a;
+    --display:"Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+    --body:"Spectral", Georgia, "Times New Roman", serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#07101f;color:var(--parchment);font-family:var(--body);overflow:hidden}
+  #stage{position:fixed;inset:0}
+  canvas#gl{display:block;width:100%;height:100%;touch-action:none;outline:none}
+  button{font:inherit;color:inherit;cursor:pointer}
+  :focus-visible{outline:2px solid var(--gold-bright);outline-offset:3px}
+
+  /* Intro */
+  #intro{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 38%, #1d2f63 0%, #0b1330 55%, #050a1a 100%);
+    padding:24px;text-align:center;transition:opacity .9s ease, visibility .9s}
+  #intro.gone{opacity:0;visibility:hidden;pointer-events:none}
+  #intro canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.9}
+  .intro-card{position:relative;max-width:760px}
+  .intro-card h1{font-family:var(--display);font-weight:600;font-size:clamp(40px,8vw,84px);line-height:1;margin:0 0 20px;color:var(--parchment)}
+  .intro-card p.by{margin:0 0 34px;font-family:var(--display);font-style:italic;font-size:clamp(22px,3.4vw,30px);color:var(--gold)}
+  .btn-enter{background:var(--gold);color:#1b1305;border:0;border-radius:2px;padding:14px 34px;font-family:var(--display);font-weight:600;font-size:22px;transition:background .2s, transform .2s}
+  .btn-enter:hover{background:var(--gold-bright)}
+  .btn-enter:active{transform:translateY(1px)}
+  .how{margin:30px auto 0;font-size:14.5px;line-height:1.6;color:var(--parchment-dim);max-width:460px}
+
+  /* HUD */
+  #hud{position:fixed;left:0;right:0;top:0;z-index:10;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 16px;pointer-events:none;gap:12px}
+  #hud[hidden]{display:none}
+  #hud > *{pointer-events:auto}
+  .hud-title{font-family:var(--display);font-weight:600;font-size:22px;color:var(--parchment);text-shadow:0 1px 8px rgba(0,0,0,.9)}
+  .hud-btn{background:rgba(13,24,54,.82);border:1px solid rgba(216,180,92,.6);color:var(--parchment);padding:9px 16px;border-radius:2px;font-family:var(--display);font-size:19px;font-weight:600;backdrop-filter:blur(6px);white-space:nowrap}
+  .hud-btn:hover{background:rgba(22,38,79,.95);border-color:var(--gold-bright)}
+  #hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9;background:rgba(7,12,28,.78);border:1px solid rgba(216,180,92,.35);padding:10px 18px;border-radius:2px;font-size:14.5px;color:var(--parchment);text-align:center;transition:opacity .8s;max-width:92vw}
+  #hint.fade{opacity:0;pointer-events:none}
+  #tip{position:fixed;z-index:12;pointer-events:none;background:#0d1836;border:1px solid var(--gold);color:var(--parchment);padding:6px 11px;font-size:14px;border-radius:2px;max-width:320px;opacity:0;transform:translate(14px,14px);transition:opacity .12s}
+  #tip.on{opacity:1}
+
+  /* Joystick */
+  #stick{position:fixed;left:22px;bottom:26px;width:112px;height:112px;border-radius:50%;z-index:11;display:none;
+    background:rgba(13,24,54,.55);border:1px solid rgba(216,180,92,.55);touch-action:none}
+  #stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(216,180,92,.8)}
+  @media (pointer:coarse){#stick{display:block} #hint{bottom:150px}}
+
+  /* Guide drawer */
+  #menu{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);z-index:20;background:rgba(10,18,42,.97);border-left:1px solid rgba(216,180,92,.5);
+    transform:translateX(102%);transition:transform .35s ease;overflow-y:auto;padding:24px 24px 40px}
+  #menu.open{transform:none}
+  #menu h2{font-family:var(--display);font-size:32px;margin:0 0 4px;font-weight:600}
+  #menu p.lead{margin:0 0 18px;color:var(--parchment-dim);font-size:15px;line-height:1.55}
+  #menu ol{list-style:none;margin:0;padding:0}
+  #menu li button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid rgba(216,180,92,.18);padding:10px 4px}
+  #menu li button:hover{background:rgba(216,180,92,.1)}
+  #menu li.sec button{border-top:1px solid rgba(216,180,92,.5);padding-top:18px}
+  #menu li.sec .t{font-size:24px;color:var(--gold)}
+  #menu li.obj{padding-left:14px}
+  #menu .t{display:block;font-family:var(--display);font-size:20px;font-weight:600;line-height:1.15}
+  .close{position:absolute;top:12px;right:14px;background:none;border:1px solid rgba(216,180,92,.5);width:38px;height:38px;border-radius:2px;font-size:22px;line-height:1;color:var(--parchment);z-index:2}
+  .close:hover{border-color:var(--gold-bright)}
+
+  /* Exhibit panel */
+  #panel{position:fixed;top:0;left:0;bottom:0;width:min(580px,100vw);z-index:25;background:linear-gradient(180deg,#101c40,#0b142d);border-right:1px solid rgba(216,180,92,.55);
+    transform:translateX(-102%);transition:transform .4s cubic-bezier(.2,.8,.2,1);overflow-y:auto;box-shadow:12px 0 40px rgba(0,0,0,.5)}
+  #panel.open{transform:none}
+  #pFigs{background:#0a0705}
+  #pFigs figure{margin:0;padding:0;border-bottom:1px solid rgba(216,180,92,.2)}
+  #pFigs img{display:block;width:100%;height:auto;max-height:46vh;object-fit:contain;background:#0a0705}
+  #pFigs.multi img{max-height:36vh}
+  .p-body{padding:24px 28px 38px}
+  .p-body h2{font-family:var(--display);font-weight:600;font-size:clamp(30px,5vw,40px);line-height:1.05;margin:0 0 8px}
+  .p-native{font-family:var(--display);font-style:italic;font-size:21px;color:var(--gold);margin:0 0 18px}
+  .p-native:empty{display:none}
+  .p-body p{font-size:17px;line-height:1.72;margin:0 0 16px;color:#ece0c6;max-width:64ch}
+  .p-src{margin:6px 0 24px;font-size:14px;line-height:1.55;color:var(--parchment-dim)}
+  .p-src a{color:var(--gold-bright);word-break:break-all}
+  .p-src div{margin-bottom:4px}
+  .p-nav{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid rgba(216,180,92,.25);padding-top:18px}
+  .p-nav button{background:none;border:1px solid rgba(216,180,92,.6);padding:10px 16px;border-radius:2px;font-family:var(--display);font-weight:600;font-size:19px}
+  .p-nav button:hover{background:rgba(216,180,92,.14);border-color:var(--gold-bright)}
+  .p-nav button[disabled]{opacity:.35;pointer-events:none}
+  #fallback{display:none;position:fixed;inset:0;z-index:5;background:#0b1330;padding:80px 24px;text-align:center;color:var(--parchment)}
+  @media (max-width:640px){
+    #panel{width:100vw}
+    .hud-title{font-size:17px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #panel,#menu,#intro{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<div id="stage"><canvas id="gl" tabindex="0" aria-label="3D museum gallery. Use the Gallery guide button for a keyboard-friendly list of exhibits."></canvas></div>
+
+<div id="fallback">
+  <h2 style="font-family:var(--display);font-size:34px">Your browser could not start the 3D gallery</h2>
+  <p>You can still read every exhibit from the gallery guide.</p>
+</div>
+
+<div id="intro">
+  <canvas id="introSky" aria-hidden="true"></canvas>
+  <div class="intro-card">
+    <h1 id="introTitle"></h1>
+    <p class="by" id="introBy"></p>
+    <button class="btn-enter" id="enter">Enter the gallery</button>
+    <p class="how">Drag to look around. Walk with W A S D or the arrow keys (hold Shift to hurry). Click any tablet or its plaque to read about it.</p>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <div class="hud-title" id="hudTitle"></div>
+  <button class="hud-btn" id="menuBtn" aria-expanded="false" aria-controls="menu">Gallery guide</button>
+</div>
+<div id="hint" class="fade">Click a tablet to read more. Press E or Enter to open the one in front of you.</div>
+<div id="tip" role="presentation"></div>
+<div id="stick" aria-hidden="true"><i></i></div>
+
+<aside id="menu" aria-label="Gallery guide">
+  <button class="close" id="menuClose" aria-label="Close gallery guide">&times;</button>
+  <h2>Gallery guide</h2>
+  <p class="lead">Choose an exhibit to be taken to it.</p>
+  <ol id="menuList"></ol>
+</aside>
+
+<article id="panel" role="dialog" aria-modal="false" aria-labelledby="pTitle" tabindex="-1">
+  <button class="close" id="panelClose" aria-label="Close exhibit text">&times;</button>
+  <div id="pFigs"></div>
+  <div class="p-body">
+    <h2 id="pTitle"></h2>
+    <p class="p-native" id="pNative"></p>
+    <div id="pText"></div>
+    <div class="p-src" id="pSrc"></div>
+    <div class="p-nav">
+      <button id="pPrev">Previous</button>
+      <button id="pNext">Next</button>
+    </div>
+  </div>
+</article>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ======================================================================
+   CONTENT: all text comes from the PowerPoint, word for word.
+   Images are expected in a folder called "images" next to this file.
+   ====================================================================== */
+const PROJECT = {
+  title: "Astronomy and its Uses in Mesopotamia",
+  byline: "Elena Lill"
+};
+const IMG_DIR = "images/";
+
+/* Introduction panels (shown in the entrance hall) */
+const INTRO = [
+  {
+    title: "Reading the Sky in Ancient Mesopotamia",
+    paras: [
+      `For the people of Ancient Mesopotamia, the sky was another celestial realm. The sun, moon, planets, and stars were another form of gods, and their movements carried messages.`,
+      `This exhibit follows how that belief grew into one of the world’s earliest systematic sciences. You will see tablets that record observations, calculate the movements of the moon and planets, and organize stars into catalogues. You will also see how the sky shaped religion, kingship, and everyday administration.`,
+      `The exhibit has four sections: Observations and Calculations, Astronomical Lists, Celestial Bodies in Religion, and Astronomy in a Practical Context`
+    ]
+  },
+  {
+    title: "Background",
+    paras: [
+      `Mesopotamian astronomy reaches back to the early second millennium BC, and the worship of gods as celestial bodies is millennia older. Our knowledge comes from cuneiform tablets, from celestial omens to astronomical observations to calculations. They fall into two main groups. One is from the Neo-Assyrian period during the late eighth and early seventh century BC, largely from Nineveh.  The other comes from Babylonia, mostly Babylon and Uruk, ranging from the eighth century BC to first century AD. Star catalogues and related texts provide a consistent description of a universe built on a schematic 360-day calendar of twelve 30-day months.`
+    ]
+  }
+];
+
+/* The four sections. Each has an intro text and a list of objects. */
+const SECTIONS = [
+  {
+    title: "Observations and Calculations",
+    paras: [`Babylonian scholars watched the sky closely and kept written records of the moon, planets, and eclipses. Over time they developed arithmetic methods, using the base-60 (sexagesimal) number system, to predict where celestial bodies would be and when. This section shows their records, tables, time-keeping tools, and sky maps.`],
+    items: [
+      {
+        title: "Astronomical Table of New Moons",
+        paras: [`This tablet calculates the dates of successive new moons for the years 104-101 BC, taking into account several components of lunar motion. Dates mattered because each Mesopotamian month began when the thin crescent moon was first sighted. In addition, lunar and solar eclipses were believed to be evil portents, so the desire to predict them and alleviate their evil effects made these compilations important. The tradition of keeping astronomical "diaries" goes back to the 8th century BC, and their main focus was the movement of the planets against the fixed stars.`],
+        sources: ["https://www.britishmuseum.org/collection/image/310593001"],
+        images: ["Picture1.png"]
+      },
+      {
+        title: "Ivory Prism from Nineveh",
+        paras: [`This fragment of ivory prism carries tables for calculating the length of daylight in different seasons. The prisms show the conversion of unequal hours, or the division of daytime and nighttime into 12 sections each, to equal hours. Babylonian astronomers divided the day into 12 “double hours,” each split into 30 parts, so their smallest unit of measurement was approximately 4 minutes.`],
+        sources: ["https://www.britishmuseum.org/collection/object/W_1856-0903-1136"],
+        images: ["Picture2.png", "Picture3.png", "Picture4.png", "Picture5.png"]
+      },
+      {
+        title: "Ephemerides Tablet",
+        paras: [`Celestial bodies do not move across the sky at a constant speed. Babylonian astronomers had two methods for handling this, called Systems A and B. System A divided the 360-degree night sky into zones and assigned each zone a constant speed. System B modeled velocity by raising and lowering it by a fixed amount at each step. This Late Babylonian tablet gives System B’s mean value for the length of the lunar month and a sidereal year, measured by the Earth’s orbit relative to background stars.`],
+        sources: ["https://www.britishmuseum.org/collection/object/W_1882-0704-152"],
+        images: ["Picture6.png"]
+      },
+      {
+        title: "Tables for Setting a Water Clock",
+        paras: [`This tablet tells the user how much water to pour into the dibdibbu, a clock used to divide the night into three equal watches. Water escapes through a hole in the vessel at a steady rate, so the clock measures equal intervals. The Babylonians, however, used unequal hours that shorten and lengthen through the year. To compensate, they adjusted the water level: less for the short summer nights, more for the long winter ones.`],
+        sources: ["https://www.britishmuseum.org/collection/object/W_1898-1114-4"],
+        images: ["Picture7.png"]
+      },
+      {
+        title: "Neo-Assyrian Planisphere (fragments)",
+        paras: [`These fragments come from a circular clay tablet called a planisphere, that recorded constellations. Users could hold the planisphere above their heads and align it with eastern and western horizons to match actual star positions.`],
+        sources: ["https://www.britishmuseum.org/collection/object/W_SM-162"],
+        images: ["Picture8.png"]
+      },
+      {
+        title: "Neo-Assyrian Planisphere",
+        paras: [`This round tablet is inscribed with mathematical figures and was used by scholars for celestial calculations. The sky has been divided into eight sections that represent the night sky over Nineveh on 3-4 January 650 BC.`],
+        sources: ["https://www.britishmuseum.org/collection/object/W_K-8538"],
+        images: ["Picture9.png"]
+      }
+    ]
+  },
+  {
+    title: "Astronomical Lists",
+    paras: [`Before Babylonian astronomers could calculate the sky, they had to organize it. Star lists divided the heavens into paths, tied stars to months, and gathered knowledge about the calendar, the planets, and the moon into one reference. These texts may also have served as a model of an "ideal" universe against which real observations could be compared.`],
+    items: [
+      {
+        title: "Astrolabe B/ “Three Stars Each”",
+        paras: [`Astrolabe B is the earliest and most complex examples of the “Three Stars Each” texts. They reflect the order that the Epic of Creation credits to Marduk, who divided the sky into three paths: Enlil, Anu, and Ea, thought to correspond to the southern, central, and northern parts of the sky. One star from each path is assigned to each month of the schematic calendar. The text also gives a numerical scheme for the length of day and night.`],
+        sources: ["https://cdli.earth/artifacts/281769"],
+        images: ["Picture10.png", "Picture11.png"]
+      },
+      {
+        title: "MUL.APIN",
+        paras: [`MUL.APIN is an organized collection of astronomical knowledge, including a list of stars, the calendar, the phases of the planets, how long the moon is visible, and the length of day and night. Written at the end of the 8th century BC, it was the most widely copied Mesopotamian work in the astral sciences. It reflects the main themes of early Babylonian astral science: numerical schemes to model the changing length of day and night, three star “paths” tied to Enlil, Anu, and Ea, the 360-day calendar, and the growth of celestial omens.`],
+        sources: ["https://www.britishmuseum.org/collection/object/W_1899-0610-108"],
+        images: ["Picture12.png"]
+      },
+      {
+        kind: "text",
+        title: "An “Ideal” Universe",
+        paras: [`Some scholars argue that MUL.APIN, The Three Stars Each texts, and other early works present a model of an “ideal” universe against which reality could be judged. When the sky agreed with the model, it was a good omen. When it disagreed, it was a bad one. The Epic of Creation describes a universe with a repeating order based on a 30-day month and a 12-month year, and it refers directly to the Three Stars Each texts. MUL.APIN was probably not meant for calculating astronomical events; rather, it likely served as an ideal for comparison.`]
+      }
+    ]
+  },
+  {
+    title: "Celestial Bodies in Religion",
+    paras: [`In Mesopotamian religion, the sun, moon, and planets were the gods themselves. Shamash and Utu (sun), Sin and Nanna (moon), Ishtar and Inana (Venus). Heroes pray to them, myths tell of their battles, and in the Epic of Creation Marduk sets the stars in their places. This section shows how stories, prayers, and images made the sky part of Mesopotamian religion and how this religious focus brought about the art of celestial omen-reading.`],
+    items: [
+      {
+        title: "Tablet Depicting The Story of Lugalbanda in the Mountain Cave",
+        paras: [`This tablet tells the story of Lugalbanda, a legendary king of Uruk, who falls ill and lies near death in a mountain cave. As he suffers, he turns to the sky. He weeps to "the Sun in the sky," sees Inana's "bright face [light] up the mountain cave," and lies there as "the star 'Holy Calf'" takes up its watch. Such devotion to the heavens may have helped lay the ground for the systematic astronomy of the later Babylonians.`],
+        sources: ["https://commons.wikimedia.org/wiki/File:Obverse._The_story_of_Lugalbanda_in_the_Mountain_Cave,_Old-Babylonian_period,_from_southern_Iraq._Sulaymaniyah_Museum,_Iraqi_Kurdistan.jpg"],
+        images: ["Picture13.png"]
+      },
+      {
+        title: "Fragment from Tablet 6 of the Epic of Gilgamesh",
+        paras: [`In this part of the epic, the goddess Ishtar proposes marriage to Gilgamesh, and he rejects her. She asks her father to give her the Bull of Heaven, and Gilgamesh and Enkidu kill it. The Bull of Heaven is identified with the constellation Taurus.`],
+        sources: ["https://www.britishmuseum.org/collection/object/W_K-231"],
+        images: ["Picture14.png"]
+      },
+      {
+        title: "Fragment of Astrological Clay Tablet from Uruk",
+        paras: [`This tablet shows three parts of the sky: the Pleiades on the left, the "man in the Moon," and Taurus as a bull.`],
+        sources: ["https://www.researchgate.net/figure/Tablet-VAT-7851-Vorderseite-Berlin-portraying-the-zodiacal-sign-of-Taurus-Adapted_fig10_292916751"],
+        images: ["Picture15.png"]
+      },
+      {
+        title: "Tablet from Enuma Elish",
+        paras: [`This tablet comes from the Mesopotamian Epic of Creation. In Tablet V, after Marduk kills Tiamat, he arranges the stars and planets and measures out the year. He sets up "twelve months of three stars each." The text says he does this so that none will "make an error" or stray, which suggests the stars were thought to be able to act on their own.`],
+        sources: ["https://www.britishmuseum.org/collection/image/420569001"],
+        images: ["Picture16.png"]
+      },
+      {
+        title: "Prayer to the Gods of the Night",
+        paras: [`This Old Babylonian prayer was spoken during extispicy, a divination method that read the entrails of a sacrificed animal. The diviner calls on the gods visible in the night sky for a favorable answer: "Bright Girra, Warrior Erra, the Bow, the Yoke, Orion, the Furious Serpent," among others. These star gods do not judge the case themselves. They carry the client's request to Shamash and Adad, the high gods of divination.`],
+        sources: ["https://collections.louvre.fr/en/ark:/53355/cl010167450"],
+        images: ["Picture17.jpg"]
+      },
+      {
+        title: "Tablet Showing the Worship of the Sun god",
+        paras: [`This tablet shows the worship of the Sun god at the temple of Shamash in Sippar. Shamash sits in his shrine holding a disc and bar, symbols of the Sun and its circuit. Three circles above his head stand for the three great astral deities of the Babylonian cosmos: the Moon, the Sun, and Venus. The wavy band at the bottom is the celestial ocean, with four small circles marking the four cardinal points.`],
+        sources: ["https://www.britishmuseum.org/collection/object/W_1881-0428-34-a"],
+        images: ["Picture18.png"]
+      },
+      {
+        title: "Kudurru of Meli-Shipak",
+        paras: [`This boundary stone, or kudurru, records King Meli-Shipak’s gift of land to his son and successor. It is carved with a sun, a moon, and an eight-pointed star, symbols of Shamash, Sin, and Ishtar. Scholars still debate what the carvings mean. Some research suggests they record real astronomical observations made when the stone was set up, which would allow the monument to be dated precisely.`],
+        sources: ["https://collections.louvre.fr/en/ark:/53355/cl010174452"],
+        images: ["Picture19.jpg"]
+      }
+    ]
+  },
+  {
+    title: "Astronomy in a Practical Context",
+    paras: [`Mesopotamians also used the sky to run daily life and the state. Observers kept the calendar for festivals and records, and scholars read celestial omens to advise the king. In the Neo-Assyrian period, scholars sent the king omen reports, and a ritual with a substitute king could shield him from an eclipse. Because omens could be answered with rituals, astronomy tied the religious and practical worlds together.`],
+    items: [
+      {
+        title: "Enuma Anu Enlil",
+        paras: [`Enuma Anu Enlil was a compilation of about seventy tablets of celestial omens. It was the main source for the reports that scholars sent to Neo-Assyrian kings. It covers the moon’s position, lunar eclipses, the appearance of the sun, solar eclipses, weather. Tablet 14 of the series gives a numerical scheme for the length of day and night, and a scheme for the moon’s changing visibility over a month. Interestingly, the omens were not an unalterable fate. When a bad one appeared, prayers, rites, and sacrifices were used to avert it. This made Enuma Anu Enlil an important bridge between religious and practical astronomy.`],
+        sources: ["https://www.metmuseum.org/art/collection/search/321927"],
+        images: ["Picture20.png"]
+      },
+      {
+        title: "Tablet No. -289 from the Astronomical Diaries",
+        paras: [`Babylonian observers tracked heliacal risings, or the first morning a star becomes visible just before sunrise. In Tablet No. -289, the rising of Sirius is reported: "Sirius' first appearance; rising of Sirius to sunrise: 13 degrees; (ideal)." No photograph of this tablet is currently available online.`],
+        sources: ["https://www.britishmuseum.org/collection/object/W_1876-1117-2051"],
+        images: [],
+        none: "No photograph of this tablet is currently available online."
+      },
+      {
+        title: "Administrative Tablet from Ur III Period",
+        paras: [`Shulgi may have tried to introduce a standard calendar across his realm during the Ur III period. Each city kept its own sequence of month names, but a calendar from his reign was used for royal business in Umma, Girsu, Eshnunna, and other cities. It was never imposed on the whole region. Before the 12th month of Shulgi's year 30, the city of Ur dated its tablets with month names from the Girsu calendar. Afterward it used the Ur/Puzriš-Dagan calendar. This tablet uses the Girsu calendar, from before the change.`],
+        sources: ["https://cdli.earth/artifacts/136611"],
+        images: ["Picture21.png"]
+      },
+      {
+        title: "Letter from Larsa to the Šatammu of the Eanna Temple at Uruk",
+        paras: [`Sameš-’idri, a high official of the Ebabbar temple in Larsa, wrote to an official of the Eanna temple in Uruk. He had heard that the previous month had only 29 days. The letter suggests that Uruk was a source of calendar information for neighboring ities, which helped keep festivals and administration aligned.`],
+        sources: ["https://peabody.collections.yale.edu/view/object/3a18aa25-5818-4ec9-bcdb-4c66261710c5"],
+        images: ["Picture22.png"]
+      },
+      {
+        title: "Tablet No. -368 from the Astronomical Diaries",
+        paras: [`Observers were trained and employed to keep a regular watch of the sky. They wrote daily entries, which were later compiled into longer diaries covering half a year. The earliest known diary in this collection is for 652 BC, though eclipse records go back to the early 8th century. The diaries record astronomical events alongside prices of barley, dates, mustard, and sesame, showing that scholars intertwined earthly and celestial events. In Tablet -368: "for 1 shekel of refined silver was: barley, 1 pan 4 sut, at the end of the month… At that time, Jupiter was in Leo."`],
+        sources: ["https://www.britishmuseum.org/collection/image/1613859076"],
+        images: ["Picture23.png"]
+      },
+      {
+        title: "Tablet No. -141 from the Astronomical Diaries",
+        paras: [`This diary records the river's rise and fall and a temple ceremony alongside the astronomical observations. "The 7th, 8th, and 9th… it rose up to the opening of the peak flood, the 14th, it receded 2 fingers." "The 8th day, after the minor cultic meal of the morning, the hands of Istar of Babylon…" The tablets are BM 35053 and BM 35815. No images were found.`],
+        sources: [],
+        images: [],
+        none: "No images were found."
+      },
+      {
+        title: "Tablet from the Collection of Reports from Nineveh",
+        paras: [`The largest group of omen reports comes from the royal archive at Nineveh and dates to the 8th and 7th centuries BC. They are called "reports" because they are small, about the size of letters. Each includes some of the following: quotations from Enuma Anu Enlil, explanations of the omens, observations and predictions, the sender's name, and a date. They show scholars applying their standard omen collection to real events. This tablet comments on excerpts from Tablet 50 of Enuma Anu Enlil.`],
+        sources: ["https://www.britishmuseum.org/collection/image/851953001"],
+        images: ["Picture24.png"]
+      },
+      {
+        title: "Reports No. 39 and 547 from Nineveh",
+        paras: [`These two reports state that Saturn is equivalent to the sun and to the constellation of the Scales. Both say "The Scales [are (equivalent) to Saturn]." This let scholars replace one with the other when applying certain omens, so an omen about a constellation could in theory refer to a planet. One explanation for the practice is color: if a planet and a star had the same color, one could stand in for the other.`],
+        sources: ["https://cdli.earth/artifacts/336540", "https://cdli.earth/artifacts/237307"],
+        images: ["Picture25.png", "Picture26.png"]
+      },
+      {
+        title: "Report No. 158 from Nineveh",
+        paras: [`The Reports usually quote omens from Enuma Anu Enlil, but sometimes an omen was "extraneous," meaning it did not come from the series. Report 158 first states an omen and says "This (omen) is from the se[ries]." It then adds another omen and says "This (omen) is from the mouth of a scholar, when Nebuchadnezzar broke Elam."`],
+        sources: ["https://cdli.earth/artifacts/336503"],
+        images: ["Picture27.png"]
+      },
+      {
+        title: "Tablet Reassuring the King of Safety",
+        paras: [`The substitute king ritual was performed when omens, usually from eclipses, foretold the king's death. The king symbolically gave up the throne, and a substitute took his place in the palace while the real king hid. When the danger had passed, the substitute was put to death and the king returned. A ritual text gives the reasons for it: "the evil portent of evil and unlucky signs, eclipses of the moon, the sun, Jupiter, Venus, Mercury and Saturn, [and Mars]." This letter from Nineveh reassures the king about an eclipse because Jupiter, Venus, and Saturn were present.`],
+        sources: ["https://www.britishmuseum.org/collection/object/W_1883-0118-109"],
+        images: ["Picture28.png"]
+      },
+      {
+        title: "Warka Ritual Vase Depicting Akitu Festival",
+        paras: [`The Akitu was a festival tied to the farming year. It occurred after the first sighting of the full moon after the spring equinox, marking the beginning of harvest time. Another festival after the fall equinox denoted the onset of sowing season. Festivals like this show how the astronomical calendar helped standardize agriculture.`],
+        sources: ["https://hist1039-16.omeka.fas.harvard.edu/items/show/1"],
+        images: ["Picture29.png"]
+      }
+    ]
+  }
+];
+
+/* Closing panel (on the far wall of the last room) */
+const CONCLUSION = {
+  title: "The Sky as a Source of Divine and Practical Information",
+  paras: [
+    `The same observations that shaped Mesopotamian religion became the basis for their calendars, tables, and mathematical models. Omen linked their religion with practical life: reading omens in the sky meant interpreting messages from the gods and acting on them.`,
+    `Late Babylonian methods later influence Greek astronomers, and their cuneiform record is among the longest continuous astronomical archives of any culture. We even see their influences to this day – the 360 degree circle comes from the Babylonian sexagesimal system.`
+  ]
+};
+
+/* ======================================================================
+   Helpers
+   ====================================================================== */
+const $ = id => document.getElementById(id);
+const PI = Math.PI;
+const DISPLAY = '"Cormorant Garamond", Georgia, serif';
+const BODYF = '"Spectral", Georgia, serif';
+function rngFn(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function wrapLines(g,text,maxW){
+  const words=text.split(/\s+/),lines=[];let cur='';
+  for(const w of words){const t=cur?cur+' '+w:w;if(g.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;}
+  if(cur)lines.push(cur);return lines;
+}
+function starPath(g,cx,cy,n,r1,r2,rot=-PI/2){
+  g.beginPath();
+  for(let i=0;i<n*2;i++){const r=i%2?r2:r1,an=rot+i*PI/n;g[i?'lineTo':'moveTo'](cx+Math.cos(an)*r,cy+Math.sin(an)*r);}
+  g.closePath();
+}
+
+/* ======================================================================
+   Layout: put every item in tour order and give it a place in the hall
+   ====================================================================== */
+const HALL = {w:12, zStart:20, zEnd:0, h:6.4};
+const EX = [];            // every clickable item, in tour order
+const PARTITIONS = [];    // section dividers
+const BENCHES = [];
+(function layout(){
+  let zc = HALL.zStart, objNum = 0;
+  const add = (it, extra) => { const e = Object.assign({kind:'object', sources:[], images:[]}, it, extra); if(e.kind==='object') e.num = ++objNum; EX.push(e); return e; };
+  // entrance hall
+  INTRO.forEach((it,k)=>add(it,{kind:'text',place:'wall',side:k%2?1:-1,z:zc-6,section:''}));
+  BENCHES.push(zc-6);
+  zc -= 12;
+  SECTIONS.forEach(sec=>{
+    const zp = zc-0.15;
+    PARTITIONS.push({z:zp,title:sec.title});
+    add({title:sec.title,paras:sec.paras},{kind:'section',place:'partition',z:zp,px:4.0,section:sec.title});
+    zc -= 0.3;
+    const first = zc-3.6, n = sec.items.length, pairs = Math.ceil(n/2);
+    sec.items.forEach((it,k)=>add(it,{place:'wall',side:k%2?1:-1,z:first-Math.floor(k/2)*5.4,section:sec.title}));
+    for(let p=0;p<pairs-1;p+=2) BENCHES.push(first-2.7-p*5.4);
+    zc -= 3.6+(pairs-1)*5.4+2.6;
+  });
+  HALL.zEnd = zc;
+  add(CONCLUSION,{kind:'end',place:'end',z:zc,section:''});
+})();
+
+/* ======================================================================
+   Textures drawn in code (architecture only: floor, walls, sky ceiling)
+   ====================================================================== */
+function drawFloor(){
+  const c=mk(256,256),g=c.getContext('2d'),rng=rngFn(7);
+  g.fillStyle='#4a3a2b';g.fillRect(0,0,256,256);
+  for(let y=0;y<2;y++)for(let x=0;x<2;x++){
+    g.fillStyle=(x+y)%2?'#54432f':'#4a3a2b';g.fillRect(x*128+3,y*128+3,122,122);
+    for(let i=0;i<500;i++){g.fillStyle=rng()<.5?'rgba(40,22,8,.12)':'rgba(255,225,180,.08)';g.fillRect(x*128+rng()*128,y*128+rng()*128,1+rng()*2.5,1+rng()*2.5);}
+  }
+  return c;
+}
+function drawRunner(){
+  const c=mk(256,512),g=c.getContext('2d');
+  g.fillStyle='#1a2a5a';g.fillRect(0,0,256,512);
+  g.strokeStyle='#d8b45c';g.lineWidth=5;g.strokeRect(12,0,232,512);
+  g.lineWidth=2;g.strokeRect(26,-4,204,520);
+  for(let i=0;i<2;i++){starPath(g,128,128+i*256,8,50,20);g.fillStyle='#8c7233';g.fill();g.beginPath();g.arc(128,128+i*256,10,0,2*PI);g.fillStyle='#d8b45c';g.fill();}
+  return c;
+}
+function drawWall(){
+  const c=mk(512,512),g=c.getContext('2d'),rng=rngFn(31);
+  g.fillStyle='#b9996c';g.fillRect(0,0,512,512);
+  for(let i=0;i<9000;i++){g.fillStyle=rng()<.5?'rgba(80,50,20,.07)':'rgba(255,235,200,.06)';g.fillRect(rng()*512,rng()*512,2+rng()*5,1+rng()*3);}
+  return c;
+}
+function drawCeiling(){
+  const c=mk(1024,1024),g=c.getContext('2d'),rng=rngFn(4242);
+  const bg=g.createLinearGradient(0,0,0,1024);bg.addColorStop(0,'#0a1431');bg.addColorStop(1,'#14275a');
+  g.fillStyle=bg;g.fillRect(0,0,1024,1024);
+  for(let i=0;i<420;i++){
+    const x=rng()*1024,y=rng()*1024,r=0.6+rng()*2;
+    g.beginPath();g.arc(x,y,r,0,2*PI);g.fillStyle=`rgba(255,244,214,${0.35+rng()*0.6})`;g.fill();
+    if(r>1.9){const gl=g.createRadialGradient(x,y,0,x,y,10);gl.addColorStop(0,'rgba(255,230,170,.5)');gl.addColorStop(1,'rgba(255,230,170,0)');g.fillStyle=gl;g.fillRect(x-10,y-10,20,20);}
+  }
+  [[740,250],[760,236],[778,252],[752,270],[772,274],[792,238],[736,286]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,3.4,0,2*PI);g.fillStyle='#fff3cf';g.fill();});
+  g.strokeStyle='rgba(216,180,92,.18)';g.lineWidth=2;
+  starPath(g,260,720,8,96,38);g.stroke();
+  return c;
+}
+function drawGlow(){
+  const c=mk(256,256),g=c.getContext('2d');
+  const gr=g.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'rgba(255,214,140,.55)');gr.addColorStop(1,'rgba(255,214,140,0)');
+  g.fillStyle=gr;g.fillRect(0,0,256,256);return c;
+}
+function drawStarEmblem(){
+  const c=mk(512,512),g=c.getContext('2d');
+  const bg=g.createRadialGradient(256,256,20,256,256,360);bg.addColorStop(0,'#1c3068');bg.addColorStop(1,'#080e24');
+  g.fillStyle=bg;g.fillRect(0,0,512,512);
+  g.strokeStyle='#d8b45c';g.lineWidth=8;g.strokeRect(14,14,484,484);
+  starPath(g,256,256,8,190,74);g.fillStyle='#d8b45c';g.fill();
+  starPath(g,256,256,8,140,54);g.fillStyle='#16264f';g.fill();
+  g.beginPath();g.arc(256,256,34,0,2*PI);g.fillStyle='#d8b45c';g.fill();
+  return c;
+}
+function drawTitleCard(title,sub,W,H,size){
+  const c=mk(W,H),g=c.getContext('2d');
+  const bg=g.createRadialGradient(W/2,H/2,40,W/2,H/2,W*0.7);bg.addColorStop(0,'#1c3068');bg.addColorStop(1,'#080e24');
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.strokeStyle='#d8b45c';g.lineWidth=Math.max(4,W*0.006);g.strokeRect(W*0.02,H*0.04,W*0.96,H*0.92);
+  g.textAlign='center';g.fillStyle='#f0e4c8';
+  let s=size,lines;
+  for(;;){g.font=`600 ${s}px ${DISPLAY}`;lines=wrapLines(g,title,W*0.84);if(lines.length<=3||s<24)break;s*=0.92;}
+  const total=lines.length*s*1.06+(sub?s*0.9:0);
+  let y=(H-total)/2+s*0.85;
+  lines.forEach(l=>{g.fillText(l,W/2,y);y+=s*1.06;});
+  if(sub){g.font=`italic 500 ${s*0.62}px ${DISPLAY}`;g.fillStyle='#d8b45c';g.fillText(sub,W/2,y+s*0.15);}
+  return c;
+}
+
+/* ======================================================================
+   Scene
+   ====================================================================== */
+let renderer, scene, camera, raycaster, clickables = [], colliders = [];
+const EYE = 1.65;
+const state = {x:0, z:18, yaw:0, pitch:0, started:false, paused:false, tween:null, hover:-1, current:-1};
+const keys = {};
+const joy = {x:0, y:0};
+const retex = [];   // textures that should be redrawn once the web fonts have loaded
+
+function tex(canvas, rx, ry, aniso){
+  const t=new THREE.CanvasTexture(canvas);
+  t.encoding=THREE.sRGBEncoding;
+  if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);}
+  t.anisotropy=aniso||4;
+  return t;
+}
+function lazyMat(mat, fn, aniso){
+  mat.map=tex(fn(),0,0,aniso);mat.needsUpdate=true;
+  retex.push({mat,fn,aniso});
+}
+
+function initScene(){
+  const canvas=$('gl');
+  try{ renderer=new THREE.WebGLRenderer({canvas,antialias:true}); }catch(e){ return false; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  const aniso=renderer.capabilities.getMaxAnisotropy();
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color('#080d1f');
+  scene.fog=new THREE.Fog('#0a1128',16,44);
+  camera=new THREE.PerspectiveCamera(70,1,0.05,100);
+  camera.rotation.order='YXZ';
+  raycaster=new THREE.Raycaster();
+
+  scene.add(new THREE.AmbientLight('#ffe9c4',0.7));
+  scene.add(new THREE.HemisphereLight('#7f93d6','#4a3320',0.35));
+  for(let z=HALL.zStart-5;z>HALL.zEnd;z-=11){
+    const l=new THREE.PointLight('#ffd9a0',0.6,15,1.5);l.position.set(0,5.4,z);scene.add(l);
+  }
+
+  const len=HALL.zStart-HALL.zEnd, zc=(HALL.zStart+HALL.zEnd)/2;
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(HALL.w,len),new THREE.MeshLambertMaterial({map:tex(drawFloor(),HALL.w/2.2,len/2.2,aniso)}));
+  floor.rotation.x=-PI/2;floor.position.set(0,0,zc);scene.add(floor);
+  const runner=new THREE.Mesh(new THREE.PlaneGeometry(3,len-2),new THREE.MeshLambertMaterial({map:tex(drawRunner(),1,(len-2)/6,aniso)}));
+  runner.rotation.x=-PI/2;runner.position.set(0,0.012,zc);scene.add(runner);
+  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(HALL.w,len),new THREE.MeshBasicMaterial({map:tex(drawCeiling(),HALL.w/12,len/12,aniso)}));
+  ceil.rotation.x=PI/2;ceil.position.set(0,HALL.h,zc);scene.add(ceil);
+
+  const wallCanvas=drawWall();
+  const wallMat=(rx,ry)=>new THREE.MeshLambertMaterial({map:tex(wallCanvas,rx,ry,aniso)});
+  const lw=new THREE.Mesh(new THREE.PlaneGeometry(len,HALL.h),wallMat(len/5,HALL.h/5));lw.rotation.y=PI/2;lw.position.set(-HALL.w/2,HALL.h/2,zc);scene.add(lw);
+  const rw=new THREE.Mesh(new THREE.PlaneGeometry(len,HALL.h),wallMat(len/5,HALL.h/5));rw.rotation.y=-PI/2;rw.position.set(HALL.w/2,HALL.h/2,zc);scene.add(rw);
+  const ew=new THREE.Mesh(new THREE.PlaneGeometry(HALL.w,HALL.h),wallMat(HALL.w/5,HALL.h/5));ew.position.set(0,HALL.h/2,HALL.zEnd);scene.add(ew);
+  const sw=new THREE.Mesh(new THREE.PlaneGeometry(HALL.w,HALL.h),wallMat(HALL.w/5,HALL.h/5));sw.rotation.y=PI;sw.position.set(0,HALL.h/2,HALL.zStart);scene.add(sw);
+
+  // title card on the entrance wall (behind the visitor at the start)
+  const startMat=new THREE.MeshBasicMaterial();
+  lazyMat(startMat,()=>drawTitleCard(PROJECT.title,PROJECT.byline,1400,1000,110),aniso);
+  const startB=new THREE.Mesh(new THREE.PlaneGeometry(7.2,5.14),startMat);
+  startB.rotation.y=PI;startB.position.set(0,3.3,HALL.zStart-0.03);scene.add(startB);
+
+  const goldMat=new THREE.MeshLambertMaterial({color:'#8a6d2c',emissive:'#2a1f08'});
+  [-1,1].forEach(s=>{
+    const cor=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.25,len),goldMat);cor.position.set(s*(HALL.w/2-0.15),HALL.h-0.12,zc);scene.add(cor);
+  });
+  const glowTex=tex(drawGlow(),0,0);
+  const plasterCanvas=wallCanvas, starTex=tex(drawStarEmblem(),0,0,aniso);
+
+  PARTITIONS.forEach(p=>buildPartition(p,plasterCanvas,goldMat,starTex,aniso));
+  EX.forEach((ex,i)=>buildItem(ex,i,glowTex,goldMat,aniso));
+
+  BENCHES.forEach(z=>{
+    const b=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.46,3),new THREE.MeshLambertMaterial({color:'#2a1f16'}));b.position.set(0,0.23,z);scene.add(b);
+    const top=new THREE.Mesh(new THREE.BoxGeometry(1.16,0.08,3.06),new THREE.MeshLambertMaterial({color:'#6d4d30'}));top.position.set(0,0.5,z);scene.add(top);
+    colliders.push({x0:-0.88,x1:0.88,z0:z-1.83,z1:z+1.83});
+  });
+  resize();
+  return true;
+}
+
+function buildPartition(p,plasterCanvas,goldMat,starTex,aniso){
+  const zp=p.z, T=0.3, DOOR=4, DH=4.6;
+  const mat=()=>new THREE.MeshLambertMaterial({map:tex(plasterCanvas,1,1.3,aniso)});
+  const sideW=(HALL.w-DOOR)/2;
+  [-1,1].forEach(s=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(sideW,HALL.h,T),mat());m.position.set(s*(DOOR/2+sideW/2),HALL.h/2,zp);scene.add(m);
+    colliders.push({x0:s<0?-HALL.w/2-0.5:DOOR/2-0.3,x1:s<0?-DOOR/2+0.3:HALL.w/2+0.5,z0:zp-T/2-0.35,z1:zp+T/2+0.35});
+    const jamb=new THREE.Mesh(new THREE.BoxGeometry(0.14,DH,T+0.06),goldMat);jamb.position.set(s*DOOR/2,DH/2,zp);scene.add(jamb);
+  });
+  const top=new THREE.Mesh(new THREE.BoxGeometry(DOOR,HALL.h-DH,T),mat());top.position.set(0,DH+(HALL.h-DH)/2,zp);scene.add(top);
+  const lint=new THREE.Mesh(new THREE.BoxGeometry(DOOR+0.14,0.14,T+0.06),goldMat);lint.position.set(0,DH,zp);scene.add(lint);
+  // section title above the doorway
+  const tMat=new THREE.MeshBasicMaterial();
+  lazyMat(tMat,()=>drawTitleCard(p.title,'',1200,540,104),aniso);
+  const banner=new THREE.Mesh(new THREE.PlaneGeometry(3.7,1.66),tMat);banner.position.set(0,DH+0.9,zp+T/2+0.01);scene.add(banner);
+  // star emblem on the left of the door
+  const em=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.3),new THREE.MeshBasicMaterial({map:starTex}));
+  em.position.set(-4,2.7,zp+T/2+0.01);scene.add(em);
+}
+
+function buildItem(ex,i,glowTex,goldMat,aniso){
+  const isObj=ex.kind==='object', onWall=ex.place==='wall';
+  ex.frameMat=new THREE.MeshLambertMaterial({color:'#b8923a',emissive:'#33270b'});
+  ex.artMat=new THREE.MeshBasicMaterial({color:0xffffff});
+  const g=new THREE.Group();scene.add(g);
+  if(onWall){
+    const side=ex.side;
+    g.position.set(side*HALL.w/2,0,ex.z);g.rotation.y=side<0?PI/2:-PI/2;
+    ex.view={x:side*1.9,z:ex.z,yaw:side<0?PI/2:-PI/2,pitch:0.17};
+    ex.cy=3.1;ex.maxW=4.6;ex.maxH=3.2;
+  }else if(ex.place==='partition'){
+    g.position.set(ex.px,0,ex.z+0.15);
+    ex.view={x:ex.px,z:ex.z+3.6,yaw:0,pitch:0.05};
+    ex.cy=2.7;ex.maxW=3.5;ex.maxH=3.0;
+  }else{
+    g.position.set(0,0,ex.z);
+    ex.view={x:0,z:ex.z+6.2,yaw:0,pitch:0.05};
+    ex.cy=3.3;ex.maxW=6.6;ex.maxH=5.0;ex.texH=1200;
+  }
+  ex.group=g;
+  ex.frameGroup=new THREE.Group();g.add(ex.frameGroup);
+  ex.art=new THREE.Mesh(new THREE.PlaneGeometry(4,3),ex.artMat);ex.art.position.set(0,ex.cy,0.06);ex.art.userData.ex=i;g.add(ex.art);
+  clickables.push(ex.art);
+  if(onWall){
+    const glow=new THREE.Mesh(new THREE.PlaneGeometry(7.2,6.2),new THREE.MeshBasicMaterial({map:glowTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+    glow.position.set(0,ex.cy,0.015);g.add(glow);
+  }
+  if(isObj){
+    ex.plMat=new THREE.MeshBasicMaterial();
+    lazyMat(ex.plMat,()=>drawPlaque(ex),aniso);
+    const pl=new THREE.Mesh(new THREE.PlaneGeometry(3.4,0.74),ex.plMat);pl.position.set(0,0.98,0.04);pl.userData.ex=i;g.add(pl);clickables.push(pl);
+    const plinth=new THREE.Mesh(new THREE.BoxGeometry(4.6,0.42,0.5),new THREE.MeshLambertMaterial({color:'#2a1f16'}));plinth.position.set(0,0.21,0.25);g.add(plinth);
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(4.7,0.05,0.56),goldMat);cap.position.set(0,0.445,0.25);g.add(cap);
+  }
+  // load the pictures
+  if(isObj&&ex.images.length){
+    ex.status='loading';ex.good=[];
+    let left=ex.images.length;const slots=new Array(ex.images.length).fill(null);
+    ex.images.forEach((name,k)=>{
+      const im=new Image();
+      im.onload=()=>{slots[k]=im;if(--left===0){ex.good=slots.filter(Boolean);ex.status='done';paintItem(ex);}};
+      im.onerror=()=>{if(--left===0){ex.good=slots.filter(Boolean);ex.status='done';paintItem(ex);}};
+      im.src=IMG_DIR+name;
+    });
+  }else{ex.status='done';ex.good=[];}
+  paintItem(ex);
+}
+
+/* ----- what is drawn on each artwork ----- */
+function drawNiche(g,W,H){
+  const bg=g.createRadialGradient(W/2,H*0.42,40,W/2,H*0.5,Math.max(W,H)*0.75);
+  bg.addColorStop(0,'#3a2d24');bg.addColorStop(0.6,'#17110c');bg.addColorStop(1,'#0a0705');
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+}
+function drawMessage(g,W,H,text){
+  g.textAlign='center';g.fillStyle='#d9c9a3';
+  let s=H*0.068;g.font=`italic 500 ${s}px ${DISPLAY}`;
+  const lines=wrapLines(g,text,W*0.78);
+  let y=H/2-(lines.length-1)*s*0.6;
+  lines.forEach(l=>{g.fillText(l,W/2,y);y+=s*1.2;});
+}
+function drawBoard(g,W,H,ex){
+  const bg=g.createRadialGradient(W/2,H/2,40,W/2,H/2,W*0.75);bg.addColorStop(0,'#1a2d62');bg.addColorStop(1,'#0a1230');
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  const pad=W*0.07;
+  g.strokeStyle='#d8b45c';g.lineWidth=H*0.007;g.strokeRect(W*0.025,H*0.03,W*0.95,H*0.94);
+  g.textAlign='left';g.fillStyle='#f4e8cb';
+  let ts=H*0.085,lines;
+  for(;;){g.font=`600 ${ts}px ${DISPLAY}`;lines=wrapLines(g,ex.title,W-2*pad);if(lines.length<=3||ts<20)break;ts*=0.9;}
+  let y=pad+ts*0.65;
+  lines.forEach(l=>{g.fillText(l,pad,y);y+=ts*1.04;});
+  y+=ts*0.1;
+  g.fillStyle='#d8b45c';g.fillRect(pad,y,W*0.2,H*0.005);
+  y+=H*0.055;
+  const bs=H*0.04;g.font=`400 ${bs}px ${BODYF}`;g.fillStyle='#e8dcc0';
+  const lh=bs*1.5,maxY=H-pad-bs*2.4;
+  const bodyLines=wrapLines(g,ex.paras.join(' '),W-2*pad);
+  let shown=0;
+  for(;shown<bodyLines.length&&y<=maxY;shown++){
+    let l=bodyLines[shown];
+    if(y+lh>maxY&&shown<bodyLines.length-1){l=l.replace(/\s+\S*$/,'')+'…';g.fillText(l,pad,y);shown++;break;}
+    g.fillText(l,pad,y);y+=lh;
+  }
+  g.font=`italic 500 ${H*0.05}px ${DISPLAY}`;g.fillStyle='#ffd97d';
+  g.fillText('Click to read more',pad,H-pad*0.75);
+}
+function drawComposite(g,W,H,imgs){
+  const n=imgs.length,cols=n===4?2:n,rows=Math.ceil(n/cols);
+  const cw=W/cols,ch=H/rows,pad=Math.min(cw,ch)*0.04;
+  imgs.forEach((im,k)=>{
+    const c=k%cols,r=Math.floor(k/cols);
+    const s=Math.min((cw-2*pad)/im.naturalWidth,(ch-2*pad)/im.naturalHeight);
+    const w=im.naturalWidth*s,h=im.naturalHeight*s;
+    g.save();g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=24;g.shadowOffsetY=8;
+    g.drawImage(im,c*cw+(cw-w)/2,r*ch+(ch-h)/2,w,h);g.restore();
+  });
+}
+function compAspect(imgs){
+  const n=imgs.length,cols=n===4?2:n,rows=Math.ceil(n/cols);
+  const avg=imgs.reduce((a,im)=>a+im.naturalWidth/im.naturalHeight,0)/n;
+  return Math.max(0.55,Math.min(2.3,cols*avg/rows));
+}
+function paintItem(ex){
+  const isObj=ex.kind==='object';
+  let A=4/3,mode='board';
+  if(isObj){
+    if(ex.status==='loading'){mode='loading';}
+    else if(ex.good.length){mode='images';A=compAspect(ex.good);}
+    else mode='none';
+  }
+  const H=ex.texH||800,W=Math.round(H*A);
+  const canvas=mk(W,H),g=canvas.getContext('2d');
+  if(mode==='board') drawBoard(g,W,H,ex);
+  else{
+    drawNiche(g,W,H);
+    if(mode==='loading') drawMessage(g,W,H,'Loading…');
+    else if(mode==='none') drawMessage(g,W,H,ex.none||('Image not found: '+ex.images.map(n=>IMG_DIR+n).join(', ')));
+    else{
+      drawComposite(g,W,H,ex.good);
+      try{g.getImageData(0,0,1,1);}catch(e){
+        drawNiche(g,W,H);
+        drawMessage(g,W,H,'To see the pictures in the gallery, open this page from its web address (such as your GitHub Pages link) instead of as a file on your computer.');
+      }
+    }
+  }
+  if(ex.artMat.map)ex.artMat.map.dispose();
+  ex.artMat.map=tex(canvas,0,0,renderer?renderer.capabilities.getMaxAnisotropy():4);
+  ex.artMat.needsUpdate=true;
+  layoutFrame(ex,A);
+}
+function layoutFrame(ex,A){
+  let w,h;const bw=ex.maxW,bh=ex.maxH;
+  if(A>=bw/bh){w=bw;h=bw/A;}else{h=bh;w=bh*A;}
+  ex.art.geometry.dispose();ex.art.geometry=new THREE.PlaneGeometry(w,h);
+  const fg=ex.frameGroup;while(fg.children.length){const c=fg.children[0];c.geometry.dispose();fg.remove(c);}
+  const fw=0.12,cy=ex.cy;
+  [[0,h/2+fw/2,w+2*fw,fw],[0,-h/2-fw/2,w+2*fw,fw],[-w/2-fw/2,0,fw,h],[w/2+fw/2,0,fw,h]].forEach(([x,y,ww,hh])=>{
+    const f=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,0.12),ex.frameMat);f.position.set(x,cy+y,0.06);fg.add(f);
+  });
+  if(ex.place==='wall'){
+    const lm=new THREE.MeshLambertMaterial({color:'#8a6d2c',emissive:'#2a1f08'});
+    const bar=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.06,0.1),lm);bar.position.set(0,cy+h/2+fw+0.22,0.3);fg.add(bar);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.2,0.04),lm);arm.position.set(0,cy+h/2+fw+0.12,0.2);fg.add(arm);
+  }
+}
+function drawPlaque(ex){
+  const c=mk(1200,260),g=c.getContext('2d'),W=1200,H=260;
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#241b12');gr.addColorStop(1,'#120d08');
+  g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.strokeStyle='#d8b45c';g.lineWidth=5;g.strokeRect(12,12,W-24,H-24);
+  g.strokeStyle='rgba(216,180,92,.4)';g.lineWidth=2;g.strokeRect(22,22,W-44,H-44);
+  g.beginPath();g.arc(112,H/2,58,0,2*PI);g.strokeStyle='#d8b45c';g.lineWidth=4;g.stroke();
+  g.fillStyle='#f3e3b5';g.textAlign='center';g.textBaseline='middle';g.font=`600 ${ex.num>9?54:64}px ${DISPLAY}`;g.fillText(String(ex.num),112,H/2+3);
+  g.textAlign='left';g.textBaseline='alphabetic';
+  let s=56,lines;
+  for(;;){g.font=`600 ${s}px ${DISPLAY}`;lines=wrapLines(g,ex.title,W-290);if(lines.length<=2||s<30)break;s-=3;}
+  g.fillStyle='#f6e8bf';
+  let y=lines.length===1?112:84;
+  lines.forEach(l=>{g.fillText(l,200,y);y+=s*1.02;});
+  g.font=`italic 500 32px ${DISPLAY}`;g.fillStyle='#ffd97d';g.fillText('Click to read more',200,H-48);
+  return c;
+}
+
+/* ======================================================================
+   UI: panel, menu
+   ====================================================================== */
+function openPanel(i){
+  const ex=EX[i];
+  state.current=i;
+  $('pTitle').textContent=ex.title;
+  $('pNative').textContent=(ex.kind==='object'?ex.section:'');
+  $('pText').innerHTML=ex.paras.map(p=>`<p>${esc(p)}</p>`).join('');
+  const figs=$('pFigs');figs.innerHTML='';
+  if(ex.kind==='object'&&ex.images.length){
+    figs.style.display='block';figs.classList.toggle('multi',ex.images.length>1);
+    ex.images.forEach(name=>{
+      const f=document.createElement('figure'),im=new Image();
+      im.alt=ex.title;im.src=IMG_DIR+name;im.onerror=()=>f.remove();
+      f.appendChild(im);figs.appendChild(f);
+    });
+  }else figs.style.display='none';
+  $('pSrc').innerHTML=ex.sources&&ex.sources.length?ex.sources.map(u=>`<div>Source: <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a></div>`).join(''):'';
+  $('pPrev').disabled=i===0;$('pNext').disabled=i===EX.length-1;
+  const p=$('panel');p.classList.add('open');p.scrollTop=0;
+  state.paused=true;closeMenu();
+  p.focus({preventScroll:true});
+  $('hint').classList.add('fade');
+}
+function closePanel(){
+  $('panel').classList.remove('open');state.paused=false;
+  $('gl').focus({preventScroll:true});
+}
+function openMenu(){$('menu').classList.add('open');$('menuBtn').setAttribute('aria-expanded','true');const b=$('menuList').querySelector('button');if(b)b.focus();}
+function closeMenu(){$('menu').classList.remove('open');$('menuBtn').setAttribute('aria-expanded','false');}
+function buildMenu(){
+  $('menuList').innerHTML=EX.map((ex,i)=>{
+    const cls=ex.kind==='section'?'sec':(ex.kind==='object'?'obj':'');
+    const label=ex.kind==='object'?`${ex.num}. ${ex.title}`:ex.title;
+    return `<li class="${cls}"><button data-i="${i}"><span class="t">${esc(label)}</span></button></li>`;
+  }).join('');
+  $('menuList').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const i=+b.dataset.i;
+    closeMenu();
+    if(!state.started)startMuseum();
+    goTo(i);openPanel(i);
+  });
+}
+function goTo(i){
+  const v=EX[i].view;if(!v)return;
+  state.tween={x:v.x,z:v.z,yaw:v.yaw,pitch:v.pitch};
+}
+
+/* ======================================================================
+   Input & loop
+   ====================================================================== */
+function ndc(e){
+  const r=renderer.domElement.getBoundingClientRect();
+  return new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+}
+function pickAt(v){
+  raycaster.setFromCamera(v,camera);
+  const hit=raycaster.intersectObjects(clickables,false)[0];
+  return hit?hit.object.userData.ex:-1;
+}
+function setHover(i,e){
+  if(i!==state.hover){
+    if(state.hover>=0){const p=EX[state.hover];p.artMat.color.setRGB(1,1,1);if(p.plMat)p.plMat.color.setRGB(1,1,1);p.frameMat.emissive.set('#33270b');}
+    if(i>=0){const n=EX[i];n.artMat.color.setRGB(1.2,1.15,1.05);if(n.plMat)n.plMat.color.setRGB(1.25,1.2,1.1);n.frameMat.emissive.set('#7a5d17');}
+    state.hover=i;
+    renderer.domElement.style.cursor=i>=0?'pointer':'grab';
+  }
+  const tip=$('tip');
+  if(i>=0&&e){tip.textContent='Read about: '+EX[i].title;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.classList.add('on');}
+  else tip.classList.remove('on');
+}
+
+function bindInput(){
+  const c=renderer.domElement;
+  let drag=null;
+  c.addEventListener('pointerdown',e=>{
+    if(!state.started||state.paused)return;
+    if(drag)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()};
+    c.setPointerCapture(e.pointerId);c.style.cursor='grabbing';state.tween=null;
+  });
+  c.addEventListener('pointermove',e=>{
+    if(drag&&e.pointerId===drag.id){
+      state.yaw+=(e.clientX-drag.x)*0.0043;
+      state.pitch=Math.max(-1.1,Math.min(1.1,state.pitch+(e.clientY-drag.y)*0.0043));
+      drag.x=e.clientX;drag.y=e.clientY;
+      setHover(-1);
+    }else if(e.pointerType==='mouse'&&state.started){
+      setHover(pickAt(ndc(e)),e);
+    }
+  });
+  const end=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy),dt=performance.now()-drag.t;
+    drag=null;c.style.cursor='grab';
+    if(e.type==='pointerup'&&moved<7&&dt<500){
+      const i=pickAt(ndc(e));
+      if(i>=0){goTo(i);openPanel(i);}
+    }
+  };
+  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+  c.addEventListener('pointerleave',()=>setHover(-1));
+  window.addEventListener('keydown',e=>{
+    if(e.code==='Escape'){
+      if($('panel').classList.contains('open'))closePanel();
+      else if($('menu').classList.contains('open'))closeMenu();
+      return;
+    }
+    if(!state.started||state.paused)return;
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)&&document.activeElement===c)e.preventDefault();
+    if((e.code==='KeyE'||e.code==='Enter')&&document.activeElement===c){
+      const i=pickAt(new THREE.Vector2(0,0));if(i>=0)openPanel(i);return;
+    }
+    keys[e.code]=true;state.tween=null;
+  });
+  window.addEventListener('keyup',e=>{keys[e.code]=false;});
+  window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+  window.addEventListener('resize',resize);
+
+  const st=$('stick'),knob=st.querySelector('i');let jid=null;
+  const jset=e=>{
+    const r=st.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);
+    const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
+    joy.x=dx;joy.y=dy;knob.style.transform=`translate(${dx*34}px,${dy*34}px)`;
+  };
+  st.addEventListener('pointerdown',e=>{jid=e.pointerId;st.setPointerCapture(jid);state.tween=null;jset(e);});
+  st.addEventListener('pointermove',e=>{if(e.pointerId===jid)jset(e);});
+  const jend=e=>{if(e.pointerId!==jid)return;jid=null;joy.x=joy.y=0;knob.style.transform='';};
+  st.addEventListener('pointerup',jend);st.addEventListener('pointercancel',jend);
+}
+
+function resize(){
+  if(!renderer)return;
+  const w=window.innerWidth,h=window.innerHeight;
+  renderer.setSize(w,h,false);camera.aspect=w/h;
+  camera.fov=w/h<0.8?85:70;camera.updateProjectionMatrix();
+}
+function blocked(x,z){
+  for(const b of colliders)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)return true;
+  return false;
+}
+function angDiff(a,b){let d=b-a;while(d>PI)d-=2*PI;while(d<-PI)d+=2*PI;return d;}
+
+const clock=new THREE.Clock();
+function frame(){
+  requestAnimationFrame(frame);
+  const dt=Math.min(clock.getDelta(),0.05);
+  if(state.started&&!state.paused){
+    const turn=(keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0);
+    if(turn)state.yaw+=turn*1.9*dt;
+    let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
+    let s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x;
+    const m=Math.hypot(f,s);
+    if(m>0.02){
+      if(m>1){f/=m;s/=m;}
+      const sp=(keys.ShiftLeft||keys.ShiftRight?5.6:3.2)*dt;
+      const fx=-Math.sin(state.yaw),fz=-Math.cos(state.yaw),rx=Math.cos(state.yaw),rz=-Math.sin(state.yaw);
+      const dx=(fx*f+rx*s)*sp,dz=(fz*f+rz*s)*sp;
+      const lim=HALL.w/2-0.8;
+      const nx=Math.max(-lim,Math.min(lim,state.x+dx));
+      if(!blocked(nx,state.z))state.x=nx;
+      const nz=Math.max(HALL.zEnd+0.9,Math.min(HALL.zStart-0.9,state.z+dz));
+      if(!blocked(state.x,nz))state.z=nz;
+    }
+  }
+  if(state.tween){
+    const t=state.tween,k=1-Math.pow(0.0009,dt);
+    state.x+=(t.x-state.x)*k;state.z+=(t.z-state.z)*k;
+    state.yaw+=angDiff(state.yaw,t.yaw)*k;state.pitch+=(t.pitch-state.pitch)*k;
+    if(Math.abs(t.x-state.x)<0.01&&Math.abs(t.z-state.z)<0.01&&Math.abs(angDiff(state.yaw,t.yaw))<0.01)state.tween=null;
+  }
+  camera.position.set(state.x,EYE,state.z);
+  camera.rotation.set(state.pitch,state.yaw,0);
+  renderer.render(scene,camera);
+}
+
+/* ======================================================================
+   Start up
+   ====================================================================== */
+function startMuseum(){
+  if(state.started)return;
+  state.started=true;
+  $('intro').classList.add('gone');
+  $('hud').hidden=false;
+  setTimeout(()=>{$('hint').classList.remove('fade');setTimeout(()=>$('hint').classList.add('fade'),11000);},900);
+  $('gl').focus({preventScroll:true});
+  if(renderer)renderer.domElement.style.cursor='grab';
+}
+function introSky(){
+  const c=$('introSky'),g=c.getContext('2d');
+  const draw=()=>{
+    c.width=window.innerWidth;c.height=window.innerHeight;
+    const rng=rngFn(99);
+    for(let i=0;i<260;i++){
+      const x=rng()*c.width,y=rng()*c.height,r=0.5+rng()*1.7;
+      g.beginPath();g.arc(x,y,r,0,2*PI);g.fillStyle=`rgba(255,244,214,${0.25+rng()*0.6})`;g.fill();
+    }
+    starPath(g,c.width*0.5,c.height*0.5,8,Math.min(c.width,c.height)*0.46,Math.min(c.width,c.height)*0.18);
+    g.strokeStyle='rgba(216,180,92,.14)';g.lineWidth=2;g.stroke();
+  };
+  draw();window.addEventListener('resize',draw);
+}
+function boot(){
+  document.title=PROJECT.title;
+  $('introTitle').textContent=PROJECT.title;
+  $('introBy').textContent=PROJECT.byline;
+  $('hudTitle').textContent=PROJECT.title;
+  introSky();
+  buildMenu();
+  $('menuBtn').addEventListener('click',()=>$('menu').classList.contains('open')?closeMenu():openMenu());
+  $('menuClose').addEventListener('click',closeMenu);
+  $('panelClose').addEventListener('click',closePanel);
+  $('pPrev').addEventListener('click',()=>{const i=state.current-1;if(i>=0){goTo(i);openPanel(i);}});
+  $('pNext').addEventListener('click',()=>{const i=state.current+1;if(i<EX.length){goTo(i);openPanel(i);}});
+  const ok=initScene();
+  if(!ok){
+    $('fallback').style.display='block';$('gl').style.display='none';
+    $('enter').addEventListener('click',()=>{$('intro').classList.add('gone');$('hud').hidden=false;openMenu();});
+    return;
+  }
+  bindInput();
+  $('enter').addEventListener('click',startMuseum);
+  if(document.fonts&&document.fonts.ready){
+    document.fonts.ready.then(()=>{
+      retex.forEach(r=>{r.mat.map.dispose();r.mat.map=tex(r.fn(),0,0,r.aniso);r.mat.needsUpdate=true;});
+      EX.forEach(ex=>{if(ex.kind!=='object'||ex.status==='done')paintItem(ex);});
+    });
+  }
+  frame();
+}
+boot();
+</script>
+</body>
+</html>
